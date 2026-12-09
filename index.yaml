@@ -736,6 +736,29 @@ entries:
     - https://github.com/neo4j/helm-charts/releases/download/2025.2.0/neo4j-2025.2.0.tgz
     version: 2025.2.0
   - apiVersion: v1
+    appVersion: 5.26.35
+    created: "2026-12-09T01:04:03.503376945Z"
+    description: Neo4j is the world's leading graph database
+    digest: 3ed94fc79535e14ad21e1193846fe8d93d7d491c4be49d0ecc659a58816b1fea
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-5.26.35.tgz
+    version: 5.26.35
+  - apiVersion: v1
     appVersion: 5.26.34
     created: "2026-11-24T00:57:15.575876349Z"
     description: Neo4j is the world's leading graph database
@@ -2750,6 +2773,29 @@ entries:
     urls:
     - https://github.com/neo4j/helm-charts/releases/download/2025.2.0/neo4j-admin-2025.2.0.tgz
     version: 2025.2.0
+  - apiVersion: v1
+    appVersion: 5.26.35
+    created: "2026-12-09T01:04:03.504351331Z"
+    description: Neo4j is the world's leading graph database
+    digest: b03f4f584807cebabdbd42d8d8608bf69db2e49f267175ee2f47ecb345d7dee5
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j-admin
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-admin-5.26.35.tgz
+    version: 5.26.35
   - apiVersion: v1
     appVersion: 5.26.34
     created: "2026-11-24T00:57:15.576811649Z"
@@ -8565,6 +8611,29 @@ entries:
     version: 2025.2.0
   - apiVersion: v1
     appVersion: '-'
+    created: "2026-12-09T01:04:03.504673164Z"
+    description: Neo4j is the world's leading graph database
+    digest: 1acc103f0218c98d407402e87013841e2aee06a151314c27b0ac5b884735f898
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j-headless-service
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-headless-service-5.26.35.tgz
+    version: 5.26.35
+  - apiVersion: v1
+    appVersion: '-'
     created: "2026-11-24T00:57:15.577130499Z"
     description: Neo4j is the world's leading graph database
     digest: 923accc3b4da7fcb876c6c8d401811e22a7f577d0be6e325445fc7694e573675
@@ -10642,6 +10711,29 @@ entries:
     version: 2025.2.0
   - apiVersion: v1
     appVersion: '-'
+    created: "2026-12-09T01:04:03.504941656Z"
+    description: Neo4j is the world's leading graph database
+    digest: abe4d9e3a81a171fb84a5e3020bb6e15b3d0be1e30f6b0fc18a930ef1f788f72
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j-loadbalancer
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-loadbalancer-5.26.35.tgz
+    version: 5.26.35
+  - apiVersion: v1
+    appVersion: '-'
     created: "2026-11-24T00:57:15.577411167Z"
     description: Neo4j is the world's leading graph database
     digest: 1dc31db17d5b8b3248b021798778bd076fd49b7966426ff5e6f8f0de96766efe
@@ -12464,6 +12556,29 @@ entries:
     urls:
     - https://github.com/neo4j/helm-charts/releases/download/2025.2.0/neo4j-persistent-volume-2025.2.0.tgz
     version: 2025.2.0
+  - apiVersion: v1
+    appVersion: '-'
+    created: "2026-12-09T01:04:03.505186478Z"
+    description: Sets up persistent disks suitable for a Neo4j Helm installation
+    digest: 8e397338ed3741a444c5f65dea89f86636e16e55b57b99e25ea83818c56b4dfa
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j-persistent-volume
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-persistent-volume-5.26.35.tgz
+    version: 5.26.35
   - apiVersion: v1
     appVersion: '-'
     created: "2026-11-24T00:57:15.577692898Z"
@@ -14541,6 +14656,29 @@ entries:
     urls:
     - https://github.com/neo4j/helm-charts/releases/download/2025.2.0/neo4j-reverse-proxy-2025.2.0.tgz
     version: 2025.2.0
+  - apiVersion: v1
+    appVersion: 5.26.35
+    created: "2026-12-09T01:04:03.505536717Z"
+    description: Sets up an http server and a reverse proxy for bolt and http requests
+    digest: 773809e10e705641bafd1a27bcfdc4f61b9afee507dc25727ce275f93f7a2314
+    home: https://www.neo4j.com
+    icon: http://info.neo4j.com/rs/773-GON-065/images/neo4j_logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    maintainers:
+    - email: bledi.feshti@neotechnology.com
+      name: bfeshti
+    - email: rigert.alekaj@neo4j.com
+      name: Rigert Alekaj
+    name: neo4j-reverse-proxy
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    urls:
+    - https://github.com/neo4j/helm-charts/releases/download/5.26.35/neo4j-reverse-proxy-5.26.35.tgz
+    version: 5.26.35
   - apiVersion: v1
     appVersion: 5.26.34
     created: "2026-11-24T00:57:15.578056431Z"
@@ -16929,4 +17067,4 @@ entries:
     urls:
     - https://github.com/neo4j/helm-charts/releases/download/4.3.2/neo4j-standalone-4.3.2.tgz
     version: 4.3.2
-generated: "2026-11-24T00:57:15.572215321Z"
+generated: "2026-12-09T01:04:03.49986511Z"
