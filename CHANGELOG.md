@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.35] - 2026-12-09
+
+*Neo4j docker image: `5.26.35`*
+
+- See [Neo4j release notes](https://neo4j.com/release-notes/database/neo4j-5/) for upstream DB changes
+- No user-facing helm-charts changes (maintenance release).
+
 ## [5.26.34] - 2026-11-24
 
 *Neo4j docker image: `5.26.34`*
