@@ -26,6 +26,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 )
@@ -508,6 +509,28 @@ func InstallNeo4jBackupAWSCloudStorage(t *testing.T, releaseName model.ReleaseNa
 	return fmt.Errorf("cloud backup did not complete within 8 minutes")
 }
 
+func createS3TestSecret(t *testing.T, namespace, namePrefix string, data map[string][]byte) (string, error) {
+	secrets := Clientset.CoreV1().Secrets(namespace)
+	secret, err := secrets.Create(context.Background(), &v1.Secret{
+		ObjectMeta: metav1.ObjectMeta{GenerateName: namePrefix},
+		Data:       data,
+		Type:       v1.SecretTypeOpaque,
+	}, metav1.CreateOptions{})
+	if err != nil {
+		return "", err
+	}
+
+	t.Cleanup(func() {
+		err := secrets.Delete(context.Background(), secret.Name, metav1.DeleteOptions{
+			Preconditions: &metav1.Preconditions{UID: &secret.UID},
+		})
+		if err != nil && !apierrors.IsNotFound(err) {
+			t.Errorf("delete secret %s/%s: %v", namespace, secret.Name, err)
+		}
+	})
+	return secret.Name, nil
+}
+
 func InstallNeo4jBackupAWSHelmChartViaS3(t *testing.T, releaseName model.ReleaseName) error {
 	if model.Neo4jEdition == "community" {
 		t.Skip()
@@ -516,46 +539,19 @@ func InstallNeo4jBackupAWSHelmChartViaS3(t *testing.T, releaseName model.Release
 
 	namespace := "default"
 	backupReleaseName := model.NewReleaseName("cluster-backup-aws-s3" + TestNamespace(t))
-	secretName := "awscred"
+	secretName, err := createS3TestSecret(t, namespace, "awscred-", map[string][]byte{
+		"credentials": []byte(fmt.Sprintf("[default]\naws_access_key_id=%s\naws_secret_access_key=%s",
+			os.Getenv("AWS_ACCESS_KEY_ID"), os.Getenv("AWS_SECRET_ACCESS_KEY"))),
+	})
+	if err != nil {
+		return fmt.Errorf("create AWS credentials secret: %w", err)
+	}
 
 	t.Cleanup(func() {
-		_ = runAll(t, "kubectl", [][]string{
-			{"delete", "secret", secretName, "--namespace", namespace, "--ignore-not-found"},
-		}, false)
-
 		_ = runAll(t, "helm", [][]string{
 			{"uninstall", backupReleaseName.String(), "--wait", "--timeout", "3m", "--namespace", namespace},
 		}, false)
 	})
-
-	secretKey := &v1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      secretName,
-			Namespace: namespace,
-		},
-		Data: map[string][]byte{
-			"credentials": []byte(fmt.Sprintf("[default]\naws_access_key_id=%s\naws_secret_access_key=%s",
-				os.Getenv("AWS_ACCESS_KEY_ID"),
-				os.Getenv("AWS_SECRET_ACCESS_KEY"))),
-		},
-		Type: "Opaque",
-	}
-
-	_ = runAll(t, "kubectl", [][]string{
-		{"delete", "secret", secretName, "--namespace", namespace, "--ignore-not-found"},
-	}, false)
-
-	_, err := Clientset.CoreV1().Secrets(namespace).Create(context.TODO(), secretKey, metav1.CreateOptions{})
-	if err != nil {
-		return fmt.Errorf("failed to create AWS credentials secret: %v", err)
-	}
-
-	_, err = Clientset.CoreV1().Secrets(namespace).Get(context.TODO(), secretName, metav1.GetOptions{})
-	if err != nil {
-		return fmt.Errorf("failed to verify AWS credentials secret exists: %v", err)
-	}
-
-	time.Sleep(2 * time.Second)
 
 	bucketName := model.BucketName
 	helmClient := model.NewHelmClient(model.DefaultNeo4jBackupChartName)
@@ -597,7 +593,7 @@ func InstallNeo4jBackupAWSHelmChartViaS3(t *testing.T, releaseName model.Release
 			cronjob.Spec.Schedule, helmValues.Neo4J.JobSchedule)
 	}
 
-	pod, podErr := waitForPodByName(t, namespace, "cluster-backup-aws-s3", 8*time.Minute)
+	pod, podErr := waitForPodByName(t, namespace, backupReleaseName.String()+"-", 8*time.Minute)
 	if podErr != nil {
 		return podErr
 	}
@@ -641,41 +637,12 @@ func InstallNeo4jBackupAWSHelmChartViaS3TLS(t *testing.T, releaseName model.Rele
 
 	namespace := "default"
 	backupReleaseName := model.NewReleaseName("cluster-backup-aws-s3-tls" + TestNamespace(t))
-	secretName := "awscred"
-	caCertSecretName := "s3-ca-cert"
-
-	t.Cleanup(func() {
-		_ = runAll(t, "kubectl", [][]string{
-			{"delete", "secret", secretName, "--namespace", namespace, "--ignore-not-found"},
-			{"delete", "secret", caCertSecretName, "--namespace", namespace, "--ignore-not-found"},
-		}, false)
-
-		_ = runAll(t, "helm", [][]string{
-			{"uninstall", backupReleaseName.String(), "--wait", "--timeout", "3m", "--namespace", namespace},
-		}, false)
+	secretName, err := createS3TestSecret(t, namespace, "awscred-", map[string][]byte{
+		"credentials": []byte(fmt.Sprintf("[default]\naws_access_key_id=%s\naws_secret_access_key=%s",
+			os.Getenv("AWS_ACCESS_KEY_ID"), os.Getenv("AWS_SECRET_ACCESS_KEY"))),
 	})
-
-	secretKey := &v1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      secretName,
-			Namespace: namespace,
-		},
-		Data: map[string][]byte{
-			"credentials": []byte(fmt.Sprintf("[default]\naws_access_key_id=%s\naws_secret_access_key=%s",
-				os.Getenv("AWS_ACCESS_KEY_ID"),
-				os.Getenv("AWS_SECRET_ACCESS_KEY"))),
-		},
-		Type: "Opaque",
-	}
-
-	_, err := Clientset.CoreV1().Secrets(namespace).Create(context.TODO(), secretKey, metav1.CreateOptions{})
-	if err != nil && !strings.Contains(err.Error(), "already exists") {
-		return fmt.Errorf("failed to create AWS credentials secret: %v", err)
-	}
-
-	_, err = Clientset.CoreV1().Secrets(namespace).Get(context.TODO(), secretName, metav1.GetOptions{})
 	if err != nil {
-		return fmt.Errorf("failed to verify AWS credentials secret exists: %v", err)
+		return fmt.Errorf("create AWS credentials secret: %w", err)
 	}
 
 	// Create CA certificate secret
@@ -706,28 +673,18 @@ func InstallNeo4jBackupAWSHelmChartViaS3TLS(t *testing.T, releaseName model.Rele
 	certPEM := new(bytes.Buffer)
 	pem.Encode(certPEM, &pem.Block{Type: "CERTIFICATE", Bytes: derBytes})
 
-	caCertSecret := &v1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      caCertSecretName,
-			Namespace: namespace,
-		},
-		Data: map[string][]byte{
-			"ca.crt": certPEM.Bytes(),
-		},
-		Type: "Opaque",
-	}
-
-	_, err = Clientset.CoreV1().Secrets(namespace).Create(context.TODO(), caCertSecret, metav1.CreateOptions{})
-	if err != nil && !strings.Contains(err.Error(), "already exists") {
-		return fmt.Errorf("failed to create CA certificate secret: %v", err)
-	}
-
-	_, err = Clientset.CoreV1().Secrets(namespace).Get(context.TODO(), caCertSecretName, metav1.GetOptions{})
+	caCertSecretName, err := createS3TestSecret(t, namespace, "s3-ca-cert-", map[string][]byte{
+		"ca.crt": certPEM.Bytes(),
+	})
 	if err != nil {
-		return fmt.Errorf("failed to verify CA certificate secret exists: %v", err)
+		return fmt.Errorf("create CA certificate secret: %w", err)
 	}
 
-	time.Sleep(2 * time.Second)
+	t.Cleanup(func() {
+		_ = runAll(t, "helm", [][]string{
+			{"uninstall", backupReleaseName.String(), "--wait", "--timeout", "3m", "--namespace", namespace},
+		}, false)
+	})
 
 	bucketName := model.BucketName
 	helmClient := model.NewHelmClient(model.DefaultNeo4jBackupChartName)
@@ -771,7 +728,7 @@ func InstallNeo4jBackupAWSHelmChartViaS3TLS(t *testing.T, releaseName model.Rele
 			cronjob.Spec.Schedule, helmValues.Neo4J.JobSchedule)
 	}
 
-	pod, podErr := waitForPodByName(t, namespace, "cluster-backup-aws-s3-tls", 8*time.Minute)
+	pod, podErr := waitForPodByName(t, namespace, backupReleaseName.String()+"-", 8*time.Minute)
 	if podErr != nil {
 		return podErr
 	}
