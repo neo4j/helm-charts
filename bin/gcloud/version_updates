@@ -17,13 +17,6 @@ CHART_VERSION="${HELM_CHART_VERSION}"
 NEO4J_VERSION="${DOCKER_IMAGE_VERSION}"
 echo "Using chart version ${CHART_VERSION} and docker image version ${NEO4J_VERSION}"
 
-if [[ "${CURRENT_VERSION}" != "${NEO4J_VERSION}" ]]
-then
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  NEO4J_EDITION=community NEO4J_DOCKER_IMG="neo4j:${NEO4J_VERSION}" "${SCRIPT_DIR}/../update-neo4j-conf"
-  NEO4J_EDITION=enterprise NEO4J_DOCKER_IMG="neo4j:${NEO4J_VERSION}-enterprise" "${SCRIPT_DIR}/../update-neo4j-conf"
-fi
-
 if [[ ${CURRENT_VERSION} != ${NEO4J_VERSION} || ${CURRENT_CHART_VERSION} != ${CHART_VERSION} ]]
 then
 	# Update appVersion to NEO4J_VERSION
