@@ -6,11 +6,13 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // mockNeo4jAdmin creates a mock neo4j-admin script that simulates a long-running backup
@@ -141,6 +143,79 @@ func TestBackupLogStreaming(t *testing.T) {
 	assert.Greater(t, totalTime, 2.0, "Operation should take at least 2 seconds")
 }
 
+func TestAggregateBackupSelectors(t *testing.T) {
+	backupDir := t.TempDir()
+	for _, name := range []string{
+		"event2026w35-2026-11-20T00-49-39.backup",
+		"event2026w35-2026-11-22T22-30-43.backup",
+		"neo4j-2026-11-20T00-49-39.backup",
+		"neo4j-2026-11-22T22-30-43.backup",
+		"system-2026-11-20T00-49-39.backup",
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(backupDir, name), nil, 0600))
+	}
+
+	binDir := t.TempDir()
+	script := `#!/bin/sh
+if [ "$1" != "backup" ] || [ "$2" != "aggregate" ]
+then
+    exit 1
+fi
+shift 2
+while [ "$#" -gt 0 ] && [ "${1#--}" != "$1" ]
+do
+    shift
+done
+if [ "$#" -ne 1 ]
+then
+    echo "Expected one database selector"
+    exit 1
+fi
+printf '%s\n' "$1" >> "$TEST_AGGREGATE_SELECTORS"
+if [ "$1" = "neo4j" ]
+then
+    echo "Successfully aggregated backup chain of database 'neo4j', new artifact: 'neo4j-2026-11-23T00-00-00.backup'."
+else
+    echo "Aggregate command finished"
+fi
+`
+	require.NoError(t, os.WriteFile(filepath.Join(binDir, "neo4j-admin"), []byte(script), 0700))
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("AGGREGATE_BACKUP_FROM_PATH", backupDir)
+	t.Setenv("JAVA_OPTS", "")
+
+	for _, tc := range []struct {
+		name      string
+		database  string
+		selectors []string
+	}{
+		{name: "prefix wildcard", database: "event2026*", selectors: []string{"event2026*"}},
+		{name: "all databases", database: "*", selectors: []string{"*"}},
+		{
+			name:      "prefix wildcard after exact names",
+			database:  "system,neo4j,event2026*",
+			selectors: []string{"neo4j", "event2026*"},
+		},
+		{
+			name:      "mixed exact names and single character wildcard",
+			database:  "neo4j, event2026w3?, system",
+			selectors: []string{"neo4j", "event2026w3?"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			invocations := filepath.Join(t.TempDir(), "selectors")
+			require.NoError(t, os.WriteFile(invocations, nil, 0600))
+			t.Setenv("TEST_AGGREGATE_SELECTORS", invocations)
+			t.Setenv("AGGREGATE_BACKUP_DATABASE", tc.database)
+
+			require.NoError(t, PerformAggregateBackup())
+			output, err := os.ReadFile(invocations)
+			require.NoError(t, err)
+			assert.Equal(t, strings.Join(tc.selectors, "\n")+"\n", string(output))
+		})
+	}
+}
+
 func TestAggregateBackupLogStreaming(t *testing.T) {
 	// Create a mock neo4j-admin script for aggregate backup
 	tmpDir, err := os.MkdirTemp("", "neo4j-admin-test")
@@ -189,15 +264,17 @@ exit 1
 
 	// Set up test environment
 	os.Setenv("AGGREGATE_BACKUP_DATABASE", "neo4j")
-	os.Setenv("AGGREGATE_BACKUP_FROM_PATH", "/backups")
+	os.Setenv("AGGREGATE_BACKUP_FROM_PATH", backupDir)
 	os.Setenv("AGGREGATE_BACKUP_KEEPOLDBACKUP", "true")
 	os.Setenv("AGGREGATE_BACKUP_PARALLEL_RECOVERY", "true")
 	os.Setenv("VERBOSE", "true")
 
-	// Capture log output
+	// Preserve subsecond precision when checking the interval between progress messages.
 	var logBuffer bytes.Buffer
+	defer log.SetFlags(log.Flags())
+	defer log.SetOutput(log.Writer())
+	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
 	log.SetOutput(&logBuffer)
-	defer log.SetOutput(os.Stdout)
 
 	// Record start time
 	startTime := time.Now()
@@ -231,19 +308,20 @@ exit 1
 	logLines := strings.Split(logs, "\n")
 	var timestamps []time.Time
 	for _, line := range logLines {
-		if strings.Contains(line, "Aggregating backup files:") {
-			// Parse timestamp from log line (assuming default log format)
-			if ts, err := time.Parse("2006/01/02 15:04:05", line[:19]); err == nil {
-				timestamps = append(timestamps, ts)
-			}
+		stamp, _, found := strings.Cut(line, " Aggregating backup files:")
+		if found {
+			ts, err := time.Parse("2006/01/02 15:04:05.000000", stamp)
+			require.NoError(t, err)
+			timestamps = append(timestamps, ts)
 		}
 	}
 
-		// Verify that timestamps are spread out by roughly 1 second each
-		for i := 1; i < len(timestamps); i++ {
-			diff := timestamps[i].Sub(timestamps[i-1]).Seconds()
-			assert.InDelta(t, 1.0, diff, 0.5) // Allow 0.5s variance for system delays
-		}
+	require.Len(t, timestamps, 3)
+	// Verify that timestamps are spread out by roughly 1 second each
+	for i := 1; i < len(timestamps); i++ {
+		diff := timestamps[i].Sub(timestamps[i-1]).Seconds()
+		assert.InDelta(t, 1.0, diff, 0.5) // Allow 0.5s variance for system delays
+	}
 }
 
 func TestGetCloudStoragePath(t *testing.T) {

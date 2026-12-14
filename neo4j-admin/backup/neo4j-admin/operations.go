@@ -607,7 +607,7 @@ func countAzureBackups(db, account, containerPath string) (int, error) {
 	return count, nil
 }
 
-// Modify PerformAggregateBackup to check backup count
+// PerformAggregateBackup runs neo4j-admin separately for each database name or pattern.
 func PerformAggregateBackup() error {
 	databaseStr := os.Getenv("AGGREGATE_BACKUP_DATABASE")
 	databases := strings.Split(databaseStr, ",")
@@ -632,9 +632,10 @@ func PerformAggregateBackup() error {
 			continue
 		}
 
-		// For wildcards, skip the backup count check and let neo4j-admin handle database discovery
-		if db == "*" {
-			log.Printf("Wildcard '*' detected, passing to neo4j-admin for native wildcard handling")
+		// Backup counts use literal filename prefixes, so only neo4j-admin can resolve patterns.
+		isWildcard := strings.ContainsAny(db, "*?")
+		if isWildcard {
+			log.Printf("Wildcard '%s' detected, passing to neo4j-admin for native wildcard handling", db)
 		} else {
 			// For explicit database names, check if aggregation is needed
 			count, err := getBackupCount(db, fromPath)
@@ -734,7 +735,7 @@ func PerformAggregateBackup() error {
 			return fmt.Errorf("Aggregate Backup Failed for database %s !! output = %s \n err = %v", db, output, err)
 		}
 		log.Printf("Aggregate backup completed successfully for database %s", db)
-		if !noAggregationNeeded && db != "*" {
+		if !noAggregationNeeded && !isWildcard {
 			backupFileNames, err := retrieveAggregatedBackupFileNames(output)
 			if err != nil {
 				return err
