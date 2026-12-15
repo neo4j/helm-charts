@@ -202,8 +202,9 @@ backup:
   # This creates backup chains where subsequent backups only store changes from previous backup
   preferDiffAsParent: false
   
-  # Neo4j 2025.09+ feature: Enable remote address resolution for backup operations
-  # This flag controls how remote addresses are resolved during backup operations
+  # Opt in to remote address resolution for online backups on Neo4j 2025.09 and later.
+  # Set server.backup.advertised_address on each Neo4j source to an address reachable from the backup job.
+  # When disabled, the backup job uses the configured backup endpoints.
   remoteAddressResolution: false
   
   # Optional temporary directory for backup process when using cloud storage

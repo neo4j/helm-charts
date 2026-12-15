@@ -184,7 +184,14 @@ func PerformBackup(address string) ([]string, error) {
 	}
 
 	databases := strings.ReplaceAll(os.Getenv("DATABASE"), ",", " ")
-	flags := getBackupCommandFlags(address)
+	backupHelp, err := exec.Command("neo4j-admin", "database", "backup", "--help").CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("read neo4j-admin backup options: %w\n%s", err, backupHelp)
+	}
+	flags, err := getBackupCommandFlags(address, string(backupHelp))
+	if err != nil {
+		return nil, err
+	}
 	log.Printf("Printing backup flags %v", flags)
 	dir, _ := os.Getwd()
 	log.Println("current directory", dir)
