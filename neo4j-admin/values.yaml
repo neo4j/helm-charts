@@ -224,7 +224,8 @@ backup:
     # Only AWS S3 or local mount paths are supported
     # For S3 provide the complete path , Ex: s3://bucket1/bucket2
     fromPath: ""
-    # database name to aggregate. Can contain * and ? for globbing.
+    # Comma-separated database names or patterns, for example "neo4j,event2026*,logs?"
+    # The job runs neo4j-admin separately for each entry. Leave empty to select all databases.
     database: ""
     # Optional temporary directory for aggregation process
     # If not specified, will use the backup directory (/backups)
