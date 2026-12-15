@@ -25,6 +25,12 @@ func createMockNeo4jAdmin(t *testing.T) string {
 	scriptPath := fmt.Sprintf("%s/neo4j-admin", tmpDir)
 	script := `#!/bin/bash
 if [ "$1" = "database" ] && [ "$2" = "backup" ]; then
+    if [ "$3" = "--help" ]
+    then
+        echo '  --remote-address-resolution[=true|false]'
+        echo '  --parallel-download[=true|false]'
+        exit 0
+    fi
     echo "Starting backup operation..."
     for i in {1..5}; do
         echo "Backup progress: $i/5"

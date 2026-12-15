@@ -78,8 +78,8 @@ func getCloudStoragePath() string {
 	}
 }
 
-// getBackupCommandFlags returns a slice of string containing all the flags to be passed with the neo4j-admin backup command
-func getBackupCommandFlags(address string) []string {
+// getBackupCommandFlags builds the online backup command using the options supported by neo4j-admin.
+func getBackupCommandFlags(address, backupHelp string) ([]string, error) {
 	flags := []string{"database", "backup"}
 
 	// Split address into multiple endpoints if comma-separated
@@ -113,9 +113,17 @@ func getBackupCommandFlags(address string) []string {
 		flags = append(flags, "--prefer-diff-as-parent")
 	}
 
-	// Add remote-address-resolution flag for Neo4j 2025.09+
-	if os.Getenv("REMOTE_ADDRESS_RESOLUTION") == "true" {
-		flags = append(flags, "--remote-address-resolution")
+	const discoveryFlag = "--remote-address-resolution"
+	discoveryEnabled := os.Getenv("REMOTE_ADDRESS_RESOLUTION") == "true"
+	if strings.Contains(backupHelp, discoveryFlag+"[") {
+		flags = append(flags, fmt.Sprintf("%s=%t", discoveryFlag, discoveryEnabled))
+	} else if discoveryEnabled {
+		return nil, fmt.Errorf("installed neo4j-admin does not support %s", discoveryFlag)
+	}
+
+	// Parallel download can resolve advertised addresses even when discovery is disabled.
+	if strings.Contains(backupHelp, "--parallel-download[") {
+		flags = append(flags, "--parallel-download=false")
 	}
 
 	// Add temp-path flag for backup operations, especially important for cloud storage
@@ -139,7 +147,7 @@ func getBackupCommandFlags(address string) []string {
 		flags = append(flags, strings.TrimSpace(db))
 	}
 
-	return flags
+	return flags, nil
 }
 
 // GetAggregateBackupCommandFlags returns a slice of string containing all the flags to be passed with the neo4j-admin aggregate backup command
